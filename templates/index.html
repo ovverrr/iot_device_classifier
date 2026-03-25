@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>物联网设备智能识别系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+        
+        @media (max-width: 1000px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+        
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            background: #f8f9ff;
+        }
+        
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+        
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e8ebff;
+        }
+        
+        .upload-area .icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+        
+        .upload-area h3 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .upload-area p {
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            margin-top: 20px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        
+        .file-info {
+            margin-top: 15px;
+            padding: 10px;
+            background: #e8f4fd;
+            border-radius: 5px;
+            display: none;
+        }
+        
+        .file-info.show {
+            display: block;
+        }
+        
+        .result-area {
+            display: none;
+        }
+        
+        .result-area.show {
+            display: block;
+        }
+        
+        .result-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .result-box h3 {
+            font-size: 1.5em;
+            margin-bottom: 10px;
+        }
+        
+        .result-box .device-type {
+            font-size: 2em;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+        
+        .result-box .confidence {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .result-box .model-info {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        .prob-list {
+            list-style: none;
+        }
+        
+        .prob-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .prob-name {
+            width: 200px;
+            font-size: 0.9em;
+            color: #333;
+        }
+        
+        .prob-bar {
+            flex: 1;
+            height: 25px;
+            background: #e0e0e0;
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 0 10px;
+        }
+        
+        .prob-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 12px;
+            transition: width 0.5s ease;
+        }
+        
+        .prob-value {
+            width: 60px;
+            text-align: right;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .loading.show {
+            display: block;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error-message {
+            background: #ffe6e6;
+            color: #cc0000;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .error-message.show {
+            display: block;
+        }
+        
+        .success-message {
+            background: #e6ffe6;
+            color: #009900;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .success-message.show {
+            display: block;
+        }
+        
+        /* 模型选择区域 */
+        .model-selection {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 10px;
+        }
+        
+        .model-selection h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+        
+        .model-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 10px;
+        }
+        
+        .model-option {
+            position: relative;
+        }
+        
+        .model-option input[type="radio"] {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .model-option label {
+            display: block;
+            padding: 15px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .model-option input[type="radio"]:checked + label {
+            border-color: #667eea;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+        }
+        
+        .model-option label:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+        
+        .model-option .model-name {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .model-option .model-desc {
+            font-size: 0.75em;
+            color: #666;
+        }
+        
+        .device-classes {
+            margin-top: 20px;
+        }
+        
+        .device-classes h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .class-list {
+            list-style: none;
+        }
+        
+        .class-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            background: #f8f9ff;
+            border-radius: 5px;
+            margin-bottom: 8px;
+        }
+        
+        .class-badge {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-weight: bold;
+        }
+        
+        .current-model-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.85em;
+            margin-left: 10px;
+        }
+        
+        .train-section {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+        }
+        
+        .train-section h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .train-result {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f0f2ff;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .train-result.show {
+            display: block;
+        }
+        
+        .train-result-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 30px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>物联网设备智能识别系统</h1>
+            <p>基于机器学习的网络流量分析与设备分类</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="card">
+                <h2>上传报文文件</h2>
+                
+                <div class="upload-area" id="uploadArea">
+                    <div class="icon">📁</div>
+                    <h3>拖拽文件到此处或点击上传</h3>
+                    <p>支持 .pcap、.pcapng、.cap 格式</p>
+                    <input type="file" class="file-input" id="fileInput" accept=".pcap,.pcapng,.cap">
+                </div>
+                
+                <div class="file-info" id="fileInfo">
+                    <strong>已选择文件:</strong> <span id="fileName"></span>
+                </div>
+                
+                <div class="model-selection">
+                    <h3>选择识别算法 <span class="current-model-badge" id="currentModelBadge">当前: 加载中...</span></h3>
+                    <div class="model-grid" id="modelGrid">
+                        <!-- 模型选项将通过JavaScript动态加载 -->
+                    </div>
+                </div>
+                
+                <button class="btn" id="analyzeBtn" disabled>开始识别</button>
+                
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>正在分析报文特征...</p>
+                </div>
+                
+                <div class="error-message" id="errorMsg"></div>
+                <div class="success-message" id="successMsg"></div>
+                
+                <div class="device-classes">
+                    <h3>支持识别的设备类型</h3>
+                    <ul class="class-list">
+                        <li class="class-item">
+                            <span class="class-badge">0</span>
+                            <span>智能加湿器/环境设备</span>
+                        </li>
+                        <li class="class-item">
+                            <span class="class-badge">1</span>
+                            <span>智能灯具/照明设备</span>
+                        </li>
+                        <li class="class-item">
+                            <span class="class-badge">2</span>
+                            <span>智能门铃/安防设备</span>
+                        </li>
+                        <li class="class-item">
+                            <span class="class-badge">3</span>
+                            <span>智能插座/电源设备</span>
+                        </li>
+                        <li class="class-item">
+                            <span class="class-badge">4</span>
+                            <span>智能音箱/语音助手</span>
+                        </li>
+                        <li class="class-item">
+                            <span class="class-badge">5</span>
+                            <span>智能摄像头/监控设备</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>识别结果</h2>
+                
+                <div class="result-area" id="resultArea">
+                    <div class="result-box">
+                        <h3>设备识别结果</h3>
+                        <div class="device-type" id="deviceType"></div>
+                        <div class="confidence">置信度: <span id="confidence"></span>%</div>
+                        <div style="margin-top: 15px; font-size: 0.9em;">
+                            分析数据包数量: <span id="packetCount"></span>
+                        </div>
+                        <div class="model-info">
+                            使用算法: <span id="usedModel"></span>
+                        </div>
+                    </div>
+                    
+                    <h3 style="margin-bottom: 15px; color: #333;">各类别概率分布</h3>
+                    <ul class="prob-list" id="probList"></ul>
+                </div>
+                
+                <div class="loading" id="resultLoading">
+                    <div class="spinner"></div>
+                    <p>等待上传文件...</p>
+                </div>
+                
+                <div class="train-section">
+                    <h3>重新训练模型</h3>
+                    <p style="color: #666; font-size: 0.9em; margin-bottom: 15px;">
+                        上传训练数据CSV文件，使用选定的算法重新训练模型
+                    </p>
+                    <input type="file" class="file-input" id="trainFileInput" accept=".csv">
+                    <button class="btn btn-secondary" id="trainBtn" onclick="document.getElementById('trainFileInput').click()">
+                        选择训练数据并训练
+                    </button>
+                    
+                    <div class="train-result" id="trainResult">
+                        <div class="train-result-item">
+                            <span>训练算法:</span>
+                            <span id="trainModelName"></span>
+                        </div>
+                        <div class="train-result-item">
+                            <span>准确率:</span>
+                            <span id="trainAccuracy"></span>
+                        </div>
+                        <div class="train-result-item">
+                            <span>训练集大小:</span>
+                            <span id="trainSize"></span>
+                        </div>
+                        <div class="train-result-item">
+                            <span>测试集大小:</span>
+                            <span id="testSize"></span>
+                        </div>
+                        <div class="train-result-item">
+                            <span>训练耗时:</span>
+                            <span id="trainTime"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>物联网设备智能识别系统 | 基于机器学习的流量分析</p>
+        </div>
+    </div>
+    
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loading = document.getElementById('loading');
+        const errorMsg = document.getElementById('errorMsg');
+        const successMsg = document.getElementById('successMsg');
+        const resultArea = document.getElementById('resultArea');
+        const resultLoading = document.getElementById('resultLoading');
+        const modelGrid = document.getElementById('modelGrid');
+        const currentModelBadge = document.getElementById('currentModelBadge');
+        const trainFileInput = document.getElementById('trainFileInput');
+        const trainResult = document.getElementById('trainResult');
+        
+        let selectedFile = null;
+        let selectedModel = 'random_forest';
+        let availableModels = [];
+        
+        // 页面加载时获取可用模型列表
+        window.addEventListener('DOMContentLoaded', () => {
+            loadModels();
+        });
+        
+        // 加载可用模型
+        async function loadModels() {
+            try {
+                const response = await fetch('/api/models');
+                const data = await response.json();
+                
+                availableModels = data.models;
+                
+                // 渲染模型选择网格
+                renderModelGrid(data.models);
+                
+                // 更新当前模型显示
+                if (data.current_model) {
+                    currentModelBadge.textContent = `当前: ${data.current_model.name}`;
+                    selectedModel = data.current_model.type;
+                    updateModelSelection(selectedModel);
+                } else {
+                    currentModelBadge.textContent = '当前: 未加载';
+                }
+            } catch (error) {
+                console.error('加载模型列表失败:', error);
+            }
+        }
+        
+        // 渲染模型选择网格
+        function renderModelGrid(models) {
+            modelGrid.innerHTML = '';
+            
+            models.forEach((model, index) => {
+                const option = document.createElement('div');
+                option.className = 'model-option';
+                option.innerHTML = `
+                    <input type="radio" name="model" id="model_${model.id}" value="${model.id}" ${index === 0 ? 'checked' : ''}>
+                    <label for="model_${model.id}">
+                        <div class="model-name">${model.name}</div>
+                        <div class="model-desc">${model.description}</div>
+                    </label>
+                `;
+                modelGrid.appendChild(option);
+                
+                // 添加事件监听
+                option.querySelector('input').addEventListener('change', (e) => {
+                    selectedModel = e.target.value;
+                });
+            });
+        }
+        
+        // 更新模型选择状态
+        function updateModelSelection(modelType) {
+            const radio = document.getElementById(`model_${modelType}`);
+            if (radio) {
+                radio.checked = true;
+            }
+        }
+        
+        // 点击上传区域
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        // 拖拽上传
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+        
+        // 文件选择
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+        
+        function handleFile(file) {
+            const allowedExtensions = ['pcap', 'pcapng', 'cap'];
+            const extension = file.name.split('.').pop().toLowerCase();
+            
+            if (!allowedExtensions.includes(extension)) {
+                showError('不支持的文件格式，请上传 .pcap、.pcapng 或 .cap 文件');
+                return;
+            }
+            
+            selectedFile = file;
+            fileName.textContent = file.name;
+            fileInfo.classList.add('show');
+            analyzeBtn.disabled = false;
+            hideError();
+        }
+        
+        // 分析按钮
+        analyzeBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+            
+            loading.classList.add('show');
+            analyzeBtn.disabled = true;
+            resultArea.classList.remove('show');
+            hideError();
+            hideSuccess();
+            
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            formData.append('model_type', selectedModel);
+            
+            try {
+                const response = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showResult(data);
+                    showSuccess(`使用 ${data.model_name} 算法识别完成`);
+                } else {
+                    showError(data.error || '识别失败，请重试');
+                }
+            } catch (error) {
+                showError('网络错误，请检查连接后重试');
+            } finally {
+                loading.classList.remove('show');
+                analyzeBtn.disabled = false;
+            }
+        });
+        
+        // 训练文件选择
+        trainFileInput.addEventListener('change', async (e) => {
+            if (e.target.files.length === 0) return;
+            
+            const file = e.target.files[0];
+            
+            // 获取当前选中的模型名称
+            const modelRadio = document.querySelector('input[name="model"]:checked');
+            const modelId = modelRadio ? modelRadio.value : 'random_forest';
+            const modelName = availableModels.find(m => m.id === modelId)?.name || modelId;
+            
+            if (!confirm(`确定使用 ${modelName} 算法训练模型吗？`)) {
+                return;
+            }
+            
+            trainResult.classList.remove('show');
+            showSuccess('正在训练模型，请稍候...');
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('model_type', modelId);
+            
+            try {
+                const response = await fetch('/api/train', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    // 显示训练结果
+                    document.getElementById('trainModelName').textContent = data.model_name;
+                    document.getElementById('trainAccuracy').textContent = data.accuracy + '%';
+                    document.getElementById('trainSize').textContent = data.train_size;
+                    document.getElementById('testSize').textContent = data.test_size;
+                    document.getElementById('trainTime').textContent = data.train_time + ' 秒';
+                    trainResult.classList.add('show');
+                    
+                    showSuccess(data.message);
+                    currentModelBadge.textContent = `当前: ${data.model_name}`;
+                } else {
+                    showError(data.error || '训练失败，请重试');
+                }
+            } catch (error) {
+                showError('网络错误，请检查连接后重试');
+            }
+            
+            // 清空文件选择
+            trainFileInput.value = '';
+        });
+        
+        function showResult(data) {
+            document.getElementById('deviceType').textContent = data.device_type;
+            document.getElementById('confidence').textContent = data.confidence;
+            document.getElementById('packetCount').textContent = data.packet_count;
+            document.getElementById('usedModel').textContent = data.model_name;
+            
+            const probList = document.getElementById('probList');
+            probList.innerHTML = '';
+            
+            // 按概率排序
+            const sortedProbs = Object.entries(data.probabilities)
+                .sort((a, b) => b[1] - a[1]);
+            
+            for (const [name, prob] of sortedProbs) {
+                const li = document.createElement('li');
+                li.className = 'prob-item';
+                li.innerHTML = `
+                    <span class="prob-name">${name}</span>
+                    <div class="prob-bar">
+                        <div class="prob-fill" style="width: ${prob}%"></div>
+                    </div>
+                    <span class="prob-value">${prob}%</span>
+                `;
+                probList.appendChild(li);
+            }
+            
+            resultArea.classList.add('show');
+            resultLoading.style.display = 'none';
+        }
+        
+        function showError(message) {
+            errorMsg.textContent = message;
+            errorMsg.classList.add('show');
+            successMsg.classList.remove('show');
+        }
+        
+        function hideError() {
+            errorMsg.classList.remove('show');
+        }
+        
+        function showSuccess(message) {
+            successMsg.textContent = message;
+            successMsg.classList.add('show');
+            errorMsg.classList.remove('show');
+        }
+        
+        function hideSuccess() {
+            successMsg.classList.remove('show');
+        }
+    </script>
+</body>
+</html>
